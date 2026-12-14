@@ -1,0 +1,59 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Create build folder",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-Command", "New-Item -ItemType Directory -Force -Path '${workspaceFolder}/build' | Out-Null"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Build CyberShield C++ GUI",
+      "type": "process",
+      "command": "C:\\msys64\\ucrt64\\bin\\g++.exe",
+      "args": ["-std=c++11", "-Wall", "-Wextra", "-pedantic", "-static", "-municode", "-mwindows", "${workspaceFolder}/gui/main.cpp", "-o", "${workspaceFolder}/build/CyberShield_Auto.exe", "-lcomctl32", "-lgdi32", "-luser32", "-luxtheme", "-ldwmapi"],
+      "dependsOn": "Create build folder",
+      "group": {"kind": "build", "isDefault": true},
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Run CyberShield C++ GUI",
+      "type": "process",
+      "command": "${workspaceFolder}/build/CyberShield_Auto.exe",
+      "dependsOn": "Build CyberShield C++ GUI",
+      "problemMatcher": []
+    },
+    {
+      "label": "Build C++ Core Tests",
+      "type": "process",
+      "command": "C:\\msys64\\ucrt64\\bin\\g++.exe",
+      "args": ["-std=c++11", "-Wall", "-Wextra", "-pedantic", "-static", "${workspaceFolder}/tests/core_tests.cpp", "-o", "${workspaceFolder}/build/core_tests.exe"],
+      "dependsOn": "Create build folder",
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Run C++ Core Tests",
+      "type": "process",
+      "command": "${workspaceFolder}/build/core_tests.exe",
+      "dependsOn": "Build C++ Core Tests",
+      "problemMatcher": []
+    },
+    {
+      "label": "Build Continuous Monitoring Tests",
+      "type": "process",
+      "command": "C:\\msys64\\ucrt64\\bin\\g++.exe",
+      "args": ["-std=c++11", "-Wall", "-Wextra", "-pedantic", "-static", "${workspaceFolder}/tests/continuous_tests.cpp", "-o", "${workspaceFolder}/build/continuous_tests.exe"],
+      "dependsOn": "Create build folder",
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Run Continuous Monitoring Tests",
+      "type": "process",
+      "command": "${workspaceFolder}/build/continuous_tests.exe",
+      "dependsOn": "Build Continuous Monitoring Tests",
+      "problemMatcher": []
+    }
+  ]
+}
+
