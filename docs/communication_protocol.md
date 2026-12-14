@@ -1,12 +1,12 @@
 # Native C++ operation reference
 
 The Win32 executable calls Application::execute inside the same process. Its
-pipe-delimited strings are a retained internal command format, not subprocess
+pipe-delimited strings are an internal command format, not subprocess
 communication. The optional backend/main.cpp console adapter exists for testing.
 Neither Python nor a second process is required by the native GUI.
 
 All requests end with a pipe. Responses start OK| or ERROR|. Device/incident IDs
-are positive integers. Required device text and alert text use the existing
+are positive integers. Required device text and alert text use a
 nonblank 100-byte limit, with no pipes, newlines or control characters.
 
 ## Device and graph operations
@@ -17,7 +17,7 @@ nonblank 100-byte limit, with no pipes, newlines or control characters.
   CHECK_CONNECTION|first|second|, CONNECTED_DEVICES|id|, LIST_CONNECTIONS|.
 - PROPAGATE_THREAT|id|, ISOLATE_DEVICE|id|, RECOVER_DEVICE|id|, GET_NETWORK|.
 
-Device and incident searches use manual linked-list traversal, without hashing.
+Device and incident searches use manual linked-list traversal, by ID.
 Device insertion/deletion coordinates the graph and monitoring cycle. Isolation
 preserves configured edges; recovery restores eligibility to communicate.
 
@@ -41,7 +41,7 @@ monitoring wraps to the first device and handles deleted/current/only nodes.
 
 Status is Open, Investigating or Resolved. Undo applies only to matching reversible
 status changes at the top of the stack. Pop removes a log entry without undoing it.
-The incident list owns its records and is no longer capped at 211 entries.
+The incident list owns its records; capacity depends on available memory and the integer ID range.
 
 ## Demonstration operations
 
@@ -78,7 +78,7 @@ seconds. Pause and Stop cancel that timer; backend guards also prevent progress
 while paused/stopped. Late posted timer messages cannot advance a frozen controller.
 Full Demonstration and continuous mode are mutually exclusive.
 
-The original START_MONITORING and NEXT_DEVICE commands remain manual list primitives
+START_MONITORING and NEXT_DEVICE are manual list primitives
 used by regression tests and the manual Next control after automation stops. All
 observation, detection, severity and response logic stays in C++; the GUI only
 requests ticks and displays graph snapshots, activity and actual records.

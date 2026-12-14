@@ -1,207 +1,192 @@
-# CyberShield - Native C++ GUI
+# CyberShield
 
-CyberShield is now a C++-only Windows desktop simulation of network security
-monitoring and incident investigation. The interface uses Win32 controls, GDI
-network drawing and Windows timers. The application runs as one executable.
-There is no Python, Qt, subprocess, database or third-party runtime dependency.
-No real network scanning, attacks or device-control operations are performed.
+CyberShield is a Windows desktop application that demonstrates network security
+monitoring and incident response using seven manually implemented data structures
+in C++. Its native Win32 interface provides device management, network
+visualization, continuous simulated monitoring, alert prioritization and
+investigation history.
 
-## What changed
+All security activity is simulated. CyberShield does not scan real networks,
+attack devices or provide real-world network protection.
 
-Hashing was removed at the user's request. Device and incident searches now walk
-through their owning linked lists. Duplicate IDs are still rejected. Searches are
-O(n), which is acceptable for this small semester demonstration. The old hash-table
-incident limit of 211 no longer applies; memory and the integer ID range are the
-remaining limits. The graph still supports at most 50 registered devices.
+## Features
 
-The existing C++ structures and operations were reused. Application.h exposes the
-same validated operations as direct C++ function calls. The GUI does not start a
-backend process. backend/main.cpp is only an optional console adapter for tests.
+- Register, search, update and delete network devices.
+- Configure connections and visualize device security states.
+- Continuously simulate suspicious activity, detect defined patterns, prioritize
+  alerts, isolate affected devices and recover them automatically.
+- Pause, resume and stop monitoring.
+- Run a guided Full Demonstration with visible response stages.
+- Investigate alerts, navigate incident history and undo applicable status changes.
+- View dashboard totals, recent incidents, activity and reports.
 
-A complete pre-cleanup backup is stored outside this project folder. Legacy Python files and obsolete build outputs are excluded from the active project. The original proposal and handwritten linked-list PDFs remain unchanged.
+## Technologies and architecture
 
-## Compile and run in VS Code
+- C++11 for the interface, application logic and data structures.
+- Windows Win32 controls, GDI network drawing and Windows timers.
+- MinGW-w64 G++ and Visual Studio Code build tasks.
+- No third-party runtime dependencies.
 
-Open this folder in VS Code. In the integrated PowerShell terminal:
+The GUI calls `Application::execute` in the same process. Requests and responses
+use an internal pipe-delimited format. The GUI formats responses for display;
+validation, detection, severity assignment and response decisions belong to the
+application layer. `backend/main.cpp` provides an optional console adapter.
+
+## Data structures
+
+| Structure | Implementation | Application |
+| --- | --- | --- |
+| Singly linked list | Nodes with a head and next pointers | Device records, ID search and duplicate checking |
+| Doubly linked list | Nodes with next and previous pointers | Incident history and previous/next navigation |
+| Circular linked list | Last node links to the head | Repeating device monitoring order |
+| Graph | 50-by-50 adjacency matrix | Connections and one-hop threat propagation |
+| Queue | Linked nodes with front and rear pointers | Incoming alerts in arrival order |
+| Priority queue | Manually sorted linked nodes | Severity ordering with stable ties |
+| Stack | Linked nodes with a top pointer | Investigation actions and applicable undo |
+
+Device and incident searches traverse their owning lists in O(n). The graph
+supports up to 50 devices. Required data structures use manual nodes, pointers
+and arrays rather than STL containers.
+
+## Project structure
+
+```text
+backend/
+  Application.h           Application state, validation and command dispatch
+  DeviceList.h            Singly linked device list
+  IncidentList.h          Doubly linked incident history
+  MonitoringList.h        Circular monitoring list
+  NetworkGraph.h          Adjacency matrix and propagation
+  AlertQueue.h            Incoming FIFO alerts
+  AlertPriorityQueue.h    Severity-sorted alerts
+  ActionStack.h           Investigation action stack
+  FullSimulation.h        Guided demonstration controller
+  ContinuousMonitoring.h  Continuous monitoring controller
+  Summaries.h             Dashboard and report calculations
+  main.cpp                Console adapter
+
+gui/main.cpp              Win32 interface, graph drawing and timers
+tests/core_tests.cpp       Core and integration tests
+tests/continuous_tests.cpp Continuous monitoring tests
+docs/                     Operation reference, viva guide and test report
+.vscode/tasks.json        Build, run and test tasks
+README.md                 Project guide
+build/                    Generated executables and test log (ignored by Git)
+```
+
+## Build and run
+
+Use Windows with MinGW-w64 G++ installed. The supplied VS Code tasks use
+`C:\msys64\ucrt64\bin\g++.exe`; adjust the compiler path for your installation.
+G++ 15.2.0 was used for verification.
+
+Open the project folder in VS Code. From its PowerShell terminal, run:
 
 ```powershell
-Set-Location -LiteralPath 'D:\SEMESTER 3\DATA STRUCTURES THEORY\project'
 New-Item -ItemType Directory -Force -Path build | Out-Null
 & 'C:\msys64\ucrt64\bin\g++.exe' -std=c++11 -Wall -Wextra -pedantic -static -municode -mwindows gui/main.cpp -o build/CyberShield_Auto.exe -lcomctl32 -lgdi32 -luser32 -luxtheme -ldwmapi
 if ($LASTEXITCODE -ne 0) { throw 'C++ GUI build failed.' }
 & '.\build\CyberShield_Auto.exe'
 ```
 
-Close the native CyberShield window before rebuilding its executable: Windows locks
-running executables. Data is held only in that process's memory, so closing ends
-the session.
+Alternatively, press **Ctrl+Shift+B** to build, or use **Terminal > Run Task >
+Run CyberShield C++ GUI** to build and launch. Close a running application before
+replacing its executable. Closing the application ends its in-memory session.
 
-VS Code shortcuts: Ctrl+Shift+B builds the native GUI. Use Terminal > Run Task >
-Run CyberShield C++ GUI to build and launch. No Python interpreter is required.
-The supplied tasks use this computer's G++ path; update it if moving to another PC.
-The Windows libraries above are standard OS GUI libraries, not Qt or third-party
-network libraries. G++ 15.2.0 was used for verification.
+## Quick demonstration
 
-## Project structure
+1. Open **Devices** and register three devices with status `Healthy`:
 
-```text
-backend/
-  Application.h          Existing application state and validated command dispatch
-  DeviceList.h           Manual singly linked device list
-  IncidentList.h         Manual doubly linked incident history
-  MonitoringList.h       Manual circular monitoring list
-  NetworkGraph.h         Adjacency matrix and simulated propagation
-  AlertQueue.h           Incoming FIFO alerts
-  AlertPriorityQueue.h   Stable severity-sorted alerts
-  ActionStack.h          Investigation action stack
-  FullSimulation.h       Demonstration stages and detection/response rules
-  ContinuousMonitoring.h Continuous simulated detection and response
-  Summaries.h            Dashboard/report calculations
-  main.cpp               Optional console test adapter
+   | ID | Name | IP address | Type |
+   | --- | --- | --- | --- |
+   | 1 | Office-PC | 192.168.1.10 | Desktop |
+   | 2 | File-Server | 192.168.1.20 | Server |
+   | 3 | Staff-Laptop | 192.168.1.30 | Laptop |
 
-gui/main.cpp             Win32 window, controls, GDI canvas and timer handling
-tests/core_tests.cpp      C++ regression tests
-tests/continuous_tests.cpp Continuous monitoring regression tests
-.vscode/tasks.json       Native build/run/test tasks
-docs/                    Viva guide, operation reference and test report
-build/                   CyberShield_Auto.exe, test executables and GUI test log
-```
+2. Open **Network** and connect devices 1 and 2, then 2 and 3.
+3. Click **Start Monitoring** in Network or Monitoring.
+4. Watch the graph, activity feed and incident records. Infected devices appear
+   red, isolated devices gray and healthy devices green. Dashed edges indicate
+   configured connections blocked by isolation.
+5. Use **Pause Monitoring** to freeze progress, **Start Monitoring** to resume,
+   and **Stop Monitoring** to return to manual operation.
+6. Review **Dashboard**, **Investigations** and **Reports**.
 
-For a C++-only submission include backend/, gui/, tests/, docs/, .vscode/, README.md
-and the reference PDFs if required. build/ is generated when compiling and testing.
+For a single guided sequence, stop continuous monitoring and choose **Run Full
+Simulation** from Dashboard. Use Start/Resume, Pause and Reset on the
+Demonstration screen.
 
-## Seven data structures
+## Monitoring and response
 
-| Structure | Implementation | Purpose |
-| --- | --- | --- |
-| Singly linked list | Device nodes, head and next | Device storage, traversal, deletion and linear ID search |
-| Doubly linked list | Incident nodes, next and previous | Incident storage, linear search and forward/backward navigation |
-| Circular linked list | Device-ID nodes, last links to head | Repeating monitoring cycle |
-| Graph | 50-by-50 adjacency matrix and ID-to-slot array | Network connections and one-hop propagation |
-| Queue | Linked nodes with front and rear | Incoming alerts in arrival order |
-| Priority queue | Manually sorted linked nodes | CRITICAL, HIGH, MEDIUM, LOW processing with stable ties |
-| Stack | Linked nodes with top | Investigation action history, Pop and applicable Undo |
+A Windows timer requests an observation every 1.8 seconds. The C++ controller
+advances the circular monitoring list and alternates normal activity with defined
+simulated scenarios. Three failed logins trigger a CRITICAL brute-force alert;
+two matching suspicious-file events trigger a HIGH malware alert. Events below
+the threshold do not generate alerts.
 
-No STL container replaces a required data structure. Strings and fixed arrays are
-used for ordinary fields, matrix storage and GUI rendering. Hashing is not used in
-the active backend or GUI.
+Alerts enter the FIFO queue and transfer to the priority queue for processing in
+CRITICAL, HIGH, MEDIUM, LOW order. Equal severities preserve arrival order.
+Investigation creates an incident and records actions. The controller simulates
+one-hop propagation, isolates affected devices, restores Healthy status and marks
+the incident Resolved. Each phase updates the actual C++ records.
 
-## Screens and workflow
+Isolation preserves configured graph edges. Recovery enables an edge when both
+endpoints are non-isolated. Monitoring requires at least one connection and all
+devices Healthy. Manual mutations are locked while automation is running or
+paused. Continuous monitoring and Full Demonstration are mutually exclusive.
+Stop restores automated device changes, removes an unprocessed simulation-owned
+alert and retains unrelated alerts and history. Partial incidents are recorded
+with an explicit stopped explanation.
 
-- Dashboard: current totals, simulated network status, five recent incidents and
-  Run Full Simulation. Counts and status rules remain in C++.
-- Devices: add, update, delete, search, existence check, isolation and recovery.
-  Enter a positive ID. Selecting a row fills the form. Updates keep the same ID.
-- Network: enter source/target IDs, connect/disconnect, check direct active
-  connectivity, list active neighbors/edges, and simulate one-hop propagation.
-  The GDI diagram shows Healthy/other states green, Infected red and Isolated gray.
-  Dashed lines are configured edges blocked by isolation.
-- Monitoring: Start Monitoring now starts the continuous automated simulation and opens the live Network screen. Stop returns to manual controls. Next advances around the
-  circular list. Generate adds a simulated alert to the FIFO; Dequeue removes the
-  oldest. Severity is selected from a dropdown.
-- Investigations: left table is priority alerts, upper right is incident history,
-  lower right is action history. Prioritize transfers incoming alerts; Investigate
-  consumes the highest-priority alert. Search/Previous/Next select incidents.
-  Set Status records the previous value for Undo. Pop Log discards an entry without
-  reversing its change. Creation and demo-response log entries are not undoable.
-- Reports: device details, incident counts, alert severity totals, isolated devices
-  and current monitoring/check results.
-- Demonstration: Start/Resume, Pause and Reset control the existing simulation.
-  Windows WM_TIMER requests one step every 1.8 seconds. C++ selects an actual
-  connected Healthy device, detects three simulated failed logins, queues and
-  prioritizes a CRITICAL alert, infects/propagates, isolates, records and recovers.
+## Manual operation
 
-The native controls call Application::execute directly in the same C++ process.
-The compact text format is reused internally to avoid rewriting working validation;
-it is no longer a Python-to-C++ communication channel. Field parsing in the GUI
-formats presentation only. All detection, prioritization and response rules remain
-in the existing C++ classes.
+- **Devices:** select a row to fill the form; add, search, update, delete, check
+  existence, isolate or recover. Updates retain the device ID.
+- **Network:** connect/disconnect IDs, check active connections, list neighbors
+  and simulate one-hop propagation.
+- **Monitoring:** after stopping automation, use Next to traverse the circular
+  list, Generate to enqueue an alert, and Dequeue to remove the oldest alert.
+- **Investigations:** the priority table shows pending investigations, the incident
+  table shows history, and the action table shows recorded responses. Prioritize
+  transfers FIFO alerts; Investigate processes the highest-priority alert.
+  Search/Previous/Next navigate incidents. Set Status records a reversible status
+  change. Undo restores an applicable previous status; Pop Log discards an action
+  entry without reversing its effect. Incident creation is not undoable.
+- **Reports:** view device, incident and severity summaries, isolated devices and
+  monitoring results.
 
-## Integration and limits
+## Testing
 
-Adding/deleting devices updates the device list, graph and monitoring cycle.
-Isolation blocks communication while preserving configured edges. Recovery sets
-Healthy and restores use of edges when both endpoints are non-isolated; removed
-edges are not recreated. History retains copied device IDs after device deletion.
-No device pointers are stored in old incidents or alerts.
-
-Demo prerequisites are at least two connected devices and every registered device
-Healthy. Other mutations are locked while running or paused. Reset removes only
-the demo-owned pending alert and restores the Healthy baseline. A recorded demo
-incident remains with an explicit reset explanation. Completed runs remain in
-history. Repeated runs receive distinct IDs. The final completion text is:
-Threat Detected, Contained and Resolved Successfully.
-
-IDs are positive integers up to 2147483647. Text validation, valid IPv4 addresses,
-control-character restrictions and stable severity ties are retained. Data remains
-session-only; there is no persistence, live network access, redo or arbitrary Undo.
-
-## Testing (C++ only)
+From the project root, build the GUI as above and run:
 
 ```powershell
+New-Item -ItemType Directory -Force -Path build | Out-Null
 & 'C:\msys64\ucrt64\bin\g++.exe' -std=c++11 -Wall -Wextra -pedantic -static tests/core_tests.cpp -o build/core_tests.exe
+if ($LASTEXITCODE -ne 0) { throw 'Core test build failed.' }
 & '.\build\core_tests.exe'
+if ($LASTEXITCODE -ne 0) { throw 'Core tests failed.' }
+
+& 'C:\msys64\ucrt64\bin\g++.exe' -std=c++11 -Wall -Wextra -pedantic -static tests/continuous_tests.cpp -o build/continuous_tests.exe
+if ($LASTEXITCODE -ne 0) { throw 'Continuous test build failed.' }
+& '.\build\continuous_tests.exe'
+if ($LASTEXITCODE -ne 0) { throw 'Continuous tests failed.' }
 
 $test = Start-Process -FilePath '.\build\CyberShield_Auto.exe' -ArgumentList '--self-test' -Wait -PassThru
 Get-Content build/native_gui_test.txt
-if ($test.ExitCode -ne 0) { throw 'Native GUI tests failed.' }
+if ($test.ExitCode -ne 0) { throw 'GUI self-test failed.' }
 ```
 
-The GUI self-test uses a separate process and real Win32 controls with test-only
-sample records. It exercises all action buttons, navigation, table updates,
-validation messages, isolation/recovery and an accelerated real Windows timer.
-Normal runs do not load sample devices. See docs/testing_report.md for results and
-docs/viva_notes.md for the student explanation.
+The GUI self-test uses real Win32 controls in a separate process with sample
+records. Normal application sessions start without sample data. Verified results:
+four core test groups, four continuous monitoring groups and 72 GUI checks passed.
+See [Testing Report](docs/testing_report.md), [Operation Reference](docs/communication_protocol.md)
+and [Viva Guide](docs/viva_notes.md).
 
-## Continuous automatic monitoring
+## Scope and limits
 
-Launch **build/CyberShield_Auto.exe**. Open windows do not acquire rebuilt code automatically or share their in-memory records.
-
-1. Register Healthy devices, for example IDs 1, 2 and 3.
-2. Connect 1--2 and 2--3 in Network.
-3. Open Monitoring and click **Start Monitoring**, or use the same button in Network.
-4. Watch Network: the left graph displays actual states; the right shows edges,
-   recent simulated activity and recent incident statuses.
-5. Leave it running: detection, investigation, isolation and recovery repeat without
-   Generate/Investigate/Isolate/Recover clicks.
-
-The Windows timer requests one C++ observation every 1.8 seconds. Each observation
-advances the real circular list. Two normal observations precede a supported threat
-scenario. The repeatable event generator alternates brute-force login activity
-(3 failures => CRITICAL) and simulated malware activity (2 matching suspicious-file
-events => HIGH). Sub-threshold events do not create alerts. The first response
-normally completes after about 22 seconds; later cycles continue automatically.
-These are simulated inputs, not real traffic or claims about registered IPs.
-
-Detection marks a device Infected and enqueues its alert. Later ticks transfer
-FIFO alerts into the priority queue and investigate highest severity first, keeping
-stable ties. C++ records an incident, simulates one-hop propagation, isolates affected
-devices, holds them during simulated cleanup, restores Healthy, and resolves the
-incident. The action stack records the response. Every phase updates the actual
-structures and is visible before the next observation.
-
-**Pause Monitoring** freezes the phase. **Start Monitoring** resumes it. **Stop
-Monitoring** stops playback, restores automatic device changes to the required
-Healthy baseline, removes an unprocessed simulation-owned alert, and preserves
-unrelated pending alerts and all history. A partial incident is retained with an
-explicit monitoring-stopped explanation and is not counted as a normally completed
-response. Containment and Stop never erase configured edges. Starting again resets
-the observation session counters while preserving history and unique IDs.
-
-At least one connection and all registered devices Healthy are required at Start.
-Manual mutations are locked while running/paused; Stop releases the lock. Existing
-queued alerts are handled in severity order first. Alerts for deleted devices are
-recorded and closed without modifying a different live device. Continuous mode and
-Full Demonstration cannot run together. Monitoring continues across navigation.
-
-Reports include state, timer ticks, latest activity and automatically resolved
-count. The activity feed keeps the latest 30 rows. No real scanning, login attacks,
-malware removal or external network access is performed.
-
-```powershell
-& 'C:\msys64\ucrt64\bin\g++.exe' -std=c++11 -Wall -Wextra -pedantic -static tests/continuous_tests.cpp -o build/continuous_tests.exe
-& '.\build\continuous_tests.exe'
-```
-
-
-
+Records are stored in memory for the current session. Device IDs must be positive
+integers, IP addresses valid IPv4 values, and required text nonblank. Historical
+incidents retain copied device IDs after device deletion. Incident and queue growth
+is limited by memory and the integer ID range. The activity feed retains 30 rows.
+Propagation affects immediate neighbors. The application demonstrates defined
+simulated threats; it does not inspect real traffic or provide persistent storage.

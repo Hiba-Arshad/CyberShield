@@ -5,7 +5,7 @@
 CyberShield is a desktop simulation of network security monitoring and incident
 management. C++ creates the native Win32 interface and owns all device records,
 connections, monitoring order, alerts, incidents and investigation actions. We
-implemented seven data structures manually. Hashing was removed by request. The application does not scan or
+implemented seven data structures manually. The application does not scan or
 attack real networks.
 
 ## 1. Singly linked list: devices
@@ -57,7 +57,7 @@ Deleting the only node clears head and current. New devices join at the end in
 registration order. Details are read from the original device record by ID.
 
 Next is O(1). Adding/removing a node is O(n) in this implementation. Monitoring is
-manually stepped, not an automatic timer or real network scan.
+advanced manually with Next or automatically by the monitoring timer.
 
 **Viva answer:** "The circular list gives a repeating monitoring order. There is
 no nullptr at its end, so we must stop traversal when we return to head."
@@ -82,7 +82,7 @@ Healthy; an edge is active again only when both endpoints are non-isolated.
 
 The matrix uses O(V squared) space. Direct matrix access is O(1), but this simple
 implementation first scans up to V slots to find device IDs. Listing neighbors
-is O(V); listing all edges is O(V squared), excluding device hash probe costs.
+is O(V); listing all edges is O(V squared), excluding device-list lookup costs.
 
 **Viva answer:** "The graph models device connections. Isolation changes whether
 an edge can be used, not whether the configured edge exists."
@@ -144,22 +144,19 @@ actual graph snapshots. WM_COMMAND routes button events to Application::execute
 inside the same process. WM_TIMER requests the next demonstration stage. There
 is no Python, subprocess or IPC in the native application.
 
-The existing command strings are reused internally to keep validation centralized;
+Internal command strings keep validation centralized;
 they are ordinary C++ function arguments and return values. Owning list nodes store
 records. Graph and monitoring use device IDs. Historical alerts/incidents keep
 copied details instead of dangling device pointers. Destructors release nodes.
 
-Hashing was removed. Searches now walk from head using temp = temp->next until
-an ID matches or temp is nullptr. Duplicate checking uses that same traversal.
-This is O(n), simpler to explain, and suitable for at most 50 devices. Incident
-history no longer has the former hash table's 211-entry limit.
+ID searches walk from head using temp = temp->next until an ID matches or temp is nullptr. Duplicate checking uses the same O(n) traversal.
 
 ## Suggested demonstration
 
 1. Add devices 1, 2 and 3 and show their singly linked list records.
 2. Search, update and delete one; confirm the other IDs still work after list relinking.
 3. Connect devices, isolate one, verify blocked dashed edges, and recover it.
-4. Start monitoring and step through a complete circular cycle.
+4. Start Monitoring and observe the automatic response; pause, resume and Stop. Use Next after Stop to show manual circular traversal.
 5. Generate LOW, CRITICAL, HIGH and CRITICAL alerts. Show FIFO, then prioritize.
 6. Investigate and show that both critical alerts precede high and low.
 7. Navigate incidents, search, change a status, and undo it.
@@ -167,10 +164,10 @@ history no longer has the former hash table's 211-entry limit.
 
 ## Honest limitations
 
-This is a session-only simulation: 50 devices, incident history limited by memory/ID range, manual monitoring,
+This is a session-only simulation: 50 devices, incident history limited by memory/ID range, manual and timer-driven monitoring,
 one-step propagation, and mutually exclusive Healthy/Infected/Isolated statuses
 (other descriptive status text remains supported). No real network scanning,
-attacks, database, persistence, background detection, redo or arbitrary undo is
+attacks, database, persistence, real-traffic detection, redo or arbitrary undo is
 implemented. Queue/history growth is limited by available memory. Never describe
 the dashboard as proof that a real network is secure.
 
@@ -197,8 +194,7 @@ logins, and reset never clears unrelated alerts or graph connections."
 
 ## Continuous monitoring viva explanation
 
-Start Monitoring now starts a repeating C++ event/response controller rather than
-only moving a pointer once. A Windows timer requests an observation every 1.8
+Start Monitoring starts a repeating C++ event/response controller. A Windows timer requests an observation every 1.8
 seconds. Every tick advances the circular linked list. The controller alternates
 normal activity with two simulated scenarios: three failed logins trigger a
 CRITICAL alert, and two suspicious-file events trigger a HIGH alert.
@@ -212,7 +208,7 @@ same real C++ records. The activity feed is a bounded thirty-row fixed array.
 Pause freezes the controller. Stop restores the Healthy baseline, preserves graph
 connections and unrelated records, and marks a partial response explicitly as
 stopped in retained history. Other mutations are locked while automation is active.
-The original seven manual data structures remain; hashing has not been reintroduced.
+All seven data structures participate in the monitoring and response workflow.
 
 Viva answer: "A company registers its simulated network once. Start Monitoring
 continuously generates observations, detects our supported suspicious patterns,
